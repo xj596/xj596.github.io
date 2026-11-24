@@ -306,7 +306,54 @@
         .cert-badge-numbered { position:relative; text-align:center; }
         .cert-order-badge { position:absolute; top:8px; left:8px; width:26px; height:26px; border-radius:50%; background:var(--primary,#30b4a8); color:#fff; font-size:0.85rem; display:flex; align-items:center; justify-content:center; }
         .cert-sub { color:#888; font-size:0.9rem; margin-top:0.25rem; }
-    </style>
+
+        /* ---- Certificate photo card + multi-page lightbox ---- */
+        .cert-badge-photo { position: relative; padding: 0.5rem; }
+        .cert-photo-clickable { cursor: pointer; }
+        .cert-photo-clickable img { transition: var(--transition); }
+        .cert-photo-clickable:hover img { transform: scale(1.04); }
+        .cert-page-badge {
+            position: absolute; top: 8px; right: 8px;
+            background: var(--primary, #2e7d32); color: #fff;
+            font-size: 0.72rem; padding: 2px 8px; border-radius: 999px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.18);
+        }
+        .cert-view-hint {
+            display: block; text-align: center; font-size: 0.74rem;
+            color: var(--primary, #2e7d32); margin-top: 0.4rem; opacity: 0.85;
+        }
+        .lightbox-overlay {
+            display: none; position: fixed; inset: 0;
+            background: rgba(0,0,0,0.92); z-index: 10000;
+            align-items: center; justify-content: center; flex-direction: column; padding: 2rem 1rem;
+        }
+        .lightbox-overlay.active { display: flex; }
+        .lightbox-content { position: relative; max-width: 92vw; display: flex; flex-direction: column; align-items: center; }
+        .lightbox-content img {
+            max-width: 92vw; max-height: 76vh; object-fit: contain;
+            border-radius: 8px; box-shadow: 0 8px 40px rgba(0,0,0,0.5); background: #fff;
+        }
+        .lightbox-caption { color: #fff; font-size: 0.95rem; margin-top: 0.85rem; text-align: center; }
+        .lightbox-close, .lightbox-prev, .lightbox-next {
+            position: absolute; background: rgba(255,255,255,0.15); color: #fff; border: none;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+            border-radius: 50%; transition: var(--transition); z-index: 2;
+        }
+        .lightbox-close { top: 20px; right: 24px; width: 44px; height: 44px; font-size: 1.8rem; line-height: 1; }
+        .lightbox-prev, .lightbox-next { top: 50%; transform: translateY(-50%); width: 50px; height: 50px; font-size: 2rem; line-height: 1; }
+        .lightbox-prev { left: 18px; } .lightbox-next { right: 18px; }
+        .lightbox-close:hover, .lightbox-prev:hover, .lightbox-next:hover { background: var(--primary, #2e7d32); }
+        .lightbox-dots { display: flex; gap: 8px; margin-top: 1.1rem; z-index: 2; }
+        .lightbox-dot {
+            width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,0.4);
+            border: none; cursor: pointer; padding: 0; transition: var(--transition);
+        }
+        .lightbox-dot.active { background: var(--accent, #ffc107); width: 28px; border-radius: 5px; }
+        @media (max-width: 768px) {
+            .lightbox-prev { left: 6px; } .lightbox-next { right: 6px; }
+            .lightbox-close { top: 12px; right: 12px; }
+        }
+        </style>
 </head>
 <body>
     <!-- ==================== TOP BAR ==================== -->
@@ -401,6 +448,18 @@
             </div>
         </div>
     </section>
+
+    <!-- Certificate image lightbox (multi-page) -->
+    <div class="lightbox-overlay" id="certLightbox" onclick="certCloseLightbox(event)">
+      <button class="lightbox-close" id="certLbClose" onclick="certCloseLightbox()" aria-label="Close">&times;</button>
+      <button class="lightbox-prev" id="certLbPrev" onclick="certLbNav(-1)" aria-label="Previous">&#8249;</button>
+      <div class="lightbox-content" onclick="event.stopPropagation()">
+        <img id="certLbImg" src="" alt="Certificate">
+        <div class="lightbox-caption" id="certLbCaption"></div>
+      </div>
+      <button class="lightbox-next" id="certLbNext" onclick="certLbNav(1)" aria-label="Next">&#8250;</button>
+      <div class="lightbox-dots" id="certLbDots"></div>
+    </div>
 
     <!-- ==================== QUALITY CONTROL & CERTIFICATIONS (从 about.html 移入) ==================== -->
     <section class="about-quality-section" style="background: var(--bg-light);">
@@ -645,16 +704,18 @@
       3: { en: 'Sustainability & Social Responsibility', zh: '可持续发展与社会责任' }
     };
     var DEFAULT_CERTS = [
-      { id:1,  order:1,  group:1, icon:'', image:'', name:{en:'ISO',ru:'',de:'',zh:'ISO'},        sub:{en:'Quality / Food Safety Standard',zh:'质量/食安标准'} },
-      { id:2,  order:2,  group:1, icon:'', image:'', name:{en:'HACCP',ru:'',de:'',zh:'HACCP'},    sub:{en:'Hazard Analysis Foundation',zh:'危害分析基础'} },
-      { id:3,  order:3,  group:1, icon:'', image:'', name:{en:'FSSC 22000',ru:'',de:'',zh:'FSSC 22000'}, sub:{en:'ISO 22000 + GFSI',zh:'ISO 22000 + GFSI'} },
+      { id:1,  order:1,  group:1, icon:'', image:'https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E8%B4%A8%E9%87%8F%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC1%E9%A1%B5.jpg', images:['https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E8%B4%A8%E9%87%8F%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC1%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E8%B4%A8%E9%87%8F%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC2%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E8%B4%A8%E9%87%8F%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC3%E9%A1%B5.jpg'], name:{en:'ISO',ru:'',de:'',zh:'ISO'},        sub:{en:'ISO 9001 Quality Management',zh:'ISO 9001 质量管理体系'} },
+      { id:2,  order:2,  group:1, icon:'', image:'https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-HACCP%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC1%E9%A1%B5.jpg', images:['https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-HACCP%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC1%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-HACCP%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260512_%E7%AC%AC2%E9%A1%B5.jpg'], name:{en:'HACCP',ru:'',de:'',zh:'HACCP'},    sub:{en:'HACCP System Certification',zh:'HACCP 体系认证'} },
+      { id:3,  order:3,  group:1, icon:'', image:'https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-%E9%A3%9F%E5%93%81%E5%AE%89%E5%85%A8%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC1%E9%A1%B5.jpg', images:['https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-%E9%A3%9F%E5%93%81%E5%AE%89%E5%85%A8%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC1%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-%E9%A3%9F%E5%93%81%E5%AE%89%E5%85%A8%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC2%E9%A1%B5.jpg'], name:{en:'FSSC 22000',ru:'',de:'',zh:'FSSC 22000'}, sub:{en:'ISO 22000 / FSSC 22000',zh:'ISO 22000 / FSSC 22000 食品安全'} },
       { id:4,  order:4,  group:2, icon:'', image:'', name:{en:'CN ORGANIC',ru:'',de:'',zh:'CN ORGANIC'}, sub:{en:'China Organic',zh:'中国有机'} },
       { id:5,  order:5,  group:2, icon:'', image:'', name:{en:'EU ORGANIC',ru:'',de:'',zh:'EU ORGANIC'}, sub:{en:'EU Organic',zh:'欧盟有机'} },
       { id:6,  order:6,  group:2, icon:'', image:'', name:{en:'NATURLAND',ru:'',de:'',zh:'NATURLAND'},   sub:{en:'German Private Standard',zh:'德国私有标准'} },
       { id:7,  order:7,  group:2, icon:'', image:'', name:{en:'US ORGANIC',ru:'',de:'',zh:'US ORGANIC'}, sub:{en:'US NOP',zh:'美国 NOP'} },
       { id:8,  order:8,  group:2, icon:'', image:'', name:{en:'JAPAN ORGANIC',ru:'',de:'',zh:'JAPAN ORGANIC'}, sub:{en:'Japan JAS',zh:'日本 JAS'} },
       { id:9,  order:9,  group:3, icon:'', image:'', name:{en:'RAINFOREST ALLIANCE',ru:'',de:'',zh:'RAINFOREST ALLIANCE'}, sub:{en:'Rainforest Alliance',zh:'雨林联盟'} },
-      { id:10, order:10, group:3, icon:'', image:'', name:{en:'FAIRTRADE',ru:'',de:'',zh:'FAIRTRADE'},   sub:{en:'Fairtrade',zh:'公平贸易'} }
+      { id:10, order:10, group:3, icon:'', image:'', name:{en:'FAIRTRADE',ru:'',de:'',zh:'FAIRTRADE'},   sub:{en:'Fairtrade',zh:'公平贸易'} },
+      { id:11, order:11, group:1, icon:'', image:'https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E7%8E%AF%E5%A2%83%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC1%E9%A1%B5.jpg', images:['https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E7%8E%AF%E5%A2%83%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC1%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E7%8E%AF%E5%A2%83%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC2%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0-IQNET%E7%8E%AF%E5%A2%83%E7%AE%A1%E7%90%86%E4%BD%93%E7%B3%BB%E8%AE%A4%E8%AF%81%E8%AF%81%E4%B9%A6-20260513_%E7%AC%AC3%E9%A1%B5.jpg'], name:{en:'ISO 14001',ru:'',de:'',zh:'ISO 14001'}, sub:{en:'Environmental Management System',zh:'环境管理体系'} },
+      { id:12, order:12, group:1, icon:'', image:'https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0%E8%8C%B6%E4%B8%9A%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E5%9B%BD%E9%99%85HALAL%E8%AF%81%E4%B9%A6_%E7%AC%AC1%E9%A1%B5.jpg', images:['https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0%E8%8C%B6%E4%B8%9A%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E5%9B%BD%E9%99%85HALAL%E8%AF%81%E4%B9%A6_%E7%AC%AC1%E9%A1%B5.jpg','https://video.aultras-tea.com/xiangfeng%E8%AE%A4%E8%AF%81%E5%9B%BE/%E6%B9%96%E5%8D%97%E6%B9%98%E4%B8%B0%E8%8C%B6%E4%B8%9A%E6%9C%89%E9%99%90%E5%85%AC%E5%8F%B8%E5%9B%BD%E9%99%85HALAL%E8%AF%81%E4%B9%A6_%E7%AC%AC2%E9%A1%B5.jpg'], name:{en:'HALAL',ru:'',de:'',zh:'HALAL'}, sub:{en:'International Halal Certification',zh:'国际清真认证'} }
     ];
 
     var CERTS_DATA = [];
@@ -678,17 +739,85 @@
           var iconHtml = c.icon
             ? '<img src="' + __esc(c.icon) + '" alt="' + __esc(certField(c.name)) + '">'
             : '<i class="fas fa-award"></i>';
-          var sub = c.sub ? (c.sub.zh || c.sub.en || '') : '';
+          // 证书图片：数据层 certificates[].image 有值时显示真实证书图（支持多页灯箱）
+          var pages = (c.images && c.images.length) ? c.images : (c.image ? [c.image] : []);
+          var photoHtml = '';
+          if (pages.length) {
+            var pageBadge = pages.length > 1
+              ? '<span class="cert-page-badge"><i class="fas fa-images"></i> ' + pages.length + ' 页</span>' : '';
+            photoHtml = '<div class="cert-badge-photo cert-photo-clickable" data-cert-pages=\"' + __esc(JSON.stringify(pages)) + '\" data-cert-title=\"' + __esc(certField(c.name)) + '\">'
+              + '<img src="' + __esc(pages[0]) + '" alt="' + __esc(certField(c.name)) + '" loading="lazy">'
+              + pageBadge
+              + '<span class="cert-view-hint"><i class="fas fa-search-plus"></i> 点击查看完整证书</span>'
+              + '</div>';
+          }
+          var sub = c.sub ? (c.sub[lang] || c.sub.en || '') : '';
           html += '<div class="cert-badge-card cert-badge-numbered">'
             + '<span class="cert-order-badge">' + (c.order || '') + '</span>'
-            + '<div class="cert-badge-icon">' + iconHtml + '</div>'
+            + (pages.length ? photoHtml : '<div class="cert-badge-icon">' + iconHtml + '</div>')
             + '<h4>' + __esc(certField(c.name)) + '</h4>'
-            + '<p class="cert-sub">' + __esc(sub) + '</p>'
+            + (pages.length ? '<p class="cert-sub">' + __esc(sub) + '</p>' : '<p class="cert-sub">' + __esc(sub) + '</p>')
             + '</div>';
         });
         html += '</div>';
       });
       grid.innerHTML = html;
+      bindCertLightbox(grid);
+    }
+
+    /* ---------- Certificate multi-page lightbox ---------- */
+    var certLbPages = [], certLbIdx = 0, certLbTitle = '';
+    function bindCertLightbox(grid) {
+      grid.querySelectorAll('.cert-photo-clickable').forEach(function(el) {
+        el.addEventListener('click', function() {
+          var pages;
+          try { pages = JSON.parse(el.getAttribute('data-cert-pages') || '[]'); }
+          catch (e) { pages = []; }
+          if (!pages.length) return;
+          certOpenLightbox(pages, el.getAttribute('data-cert-title') || '');
+        });
+      });
+    }
+    function certOpenLightbox(pages, title) {
+      certLbPages = pages || []; certLbIdx = 0; certLbTitle = title || '';
+      var lb = document.getElementById('certLightbox');
+      if (!lb) return;
+      lb.classList.add('active');
+      document.body.style.overflow = 'hidden';
+      certLbRender();
+    }
+    function certCloseLightbox(e) {
+      if (e && e.target !== e.currentTarget) return;
+      var lb = document.getElementById('certLightbox');
+      if (lb) lb.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+    function certLbRender() {
+      var img = document.getElementById('certLbImg');
+      var cap = document.getElementById('certLbCaption');
+      var dots = document.getElementById('certLbDots');
+      var prev = document.getElementById('certLbPrev');
+      var next = document.getElementById('certLbNext');
+      if (img) img.src = certLbPages[certLbIdx] || '';
+      if (cap) cap.textContent = certLbTitle + (certLbPages.length > 1 ? '  ·  ' + (certLbIdx + 1) + ' / ' + certLbPages.length : '');
+      if (dots) {
+        var dh = '';
+        for (var i = 0; i < certLbPages.length; i++) {
+          dh += '<button class="lightbox-dot' + (i === certLbIdx ? ' active' : '') + '" data-idx="' + i + '" aria-label="Page ' + (i + 1) + '"></button>';
+        }
+        dots.innerHTML = certLbPages.length > 1 ? dh : '';
+        dots.querySelectorAll('.lightbox-dot').forEach(function(d) {
+          d.addEventListener('click', function() { certLbIdx = parseInt(d.getAttribute('data-idx'), 10); certLbRender(); });
+        });
+      }
+      var multi = certLbPages.length > 1;
+      if (prev) prev.style.display = multi ? 'flex' : 'none';
+      if (next) next.style.display = multi ? 'flex' : 'none';
+    }
+    function certLbNav(delta) {
+      if (certLbPages.length < 2) return;
+      certLbIdx = (certLbIdx + delta + certLbPages.length) % certLbPages.length;
+      certLbRender();
     }
 
     async function loadCerts() {
@@ -904,10 +1033,16 @@
       }
     });
 
-    // Close inquiry on Escape key
+    // Close inquiry / certificate lightbox on Escape; arrow keys navigate certificate pages
     document.addEventListener('keydown', function(e) {
       if (e.key === 'Escape') {
         closeInquiry();
+        certCloseLightbox();
+      }
+      var lb = document.getElementById('certLightbox');
+      if (lb && lb.classList.contains('active')) {
+        if (e.key === 'ArrowLeft') certLbNav(-1);
+        if (e.key === 'ArrowRight') certLbNav(1);
       }
     });
     </script>
